@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PINBACK — Pine Script Backtester</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <div class="title-bar">
+      <h1>PINBACK</h1>
+      <div class="title-actions">
+        <button id="theme-toggle" class="icon-btn" title="Toggle Light/Dark Theme (Ctrl+T)">🌓</button>
+        <button id="shortcuts-help" class="icon-btn" title="Keyboard Shortcuts (?)">⌨</button>
+      </div>
+    </div>
+
+    <!-- Keyboard shortcuts modal -->
+    <div id="shortcuts-modal" class="modal hidden">
+      <div class="modal-content">
+        <h3>Keyboard Shortcuts</h3>
+        <table class="shortcuts-table">
+          <tr><td><kbd>Ctrl+Enter</kbd></td><td>Run Backtest</td></tr>
+          <tr><td><kbd>Ctrl+E</kbd></td><td>Export Results</td></tr>
+          <tr><td><kbd>Ctrl+S</kbd></td><td>Save Chart PNG</td></tr>
+          <tr><td><kbd>Ctrl+M</kbd></td><td>Monte Carlo</td></tr>
+          <tr><td><kbd>Ctrl+O</kbd></td><td>Optimize Params</td></tr>
+          <tr><td><kbd>Ctrl+T</kbd></td><td>Toggle Theme</td></tr>
+          <tr><td><kbd>1–4</kbd></td><td>Switch output tabs</td></tr>
+          <tr><td><kbd>Escape</kbd></td><td>Close Modal</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Show Shortcuts</td></tr>
+        </table>
+        <button id="close-shortcuts" class="secondary">Close</button>
+      </div>
+    </div>
+
+    <!-- Step indicator -->
+    <div id="workflow-steps" class="workflow-steps">
+      <span class="step active" data-step="1">1. Load Script</span>
+      <span class="step-arrow">&rarr;</span>
+      <span class="step" data-step="2">2. Configure</span>
+      <span class="step-arrow">&rarr;</span>
+      <span class="step" data-step="3">3. Validate</span>
+      <span class="step-arrow">&rarr;</span>
+      <span class="step" data-step="4">4. Run</span>
+      <span class="step-arrow">&rarr;</span>
+      <span class="step" data-step="5">5. Analyze</span>
+    </div>
+
+    <div class="row">
+      <button id="load-pine" class="secondary">Load Pine .txt</button>
+      <button id="load-data" class="secondary">Load CSV/JSON Data</button>
+      <span id="data-file-label">Using built-in offline sample data</span>
+    </div>
+    <textarea id="pine-script" placeholder="Paste Pine Script here..."></textarea>
+
+    <!-- Basic config -->
+    <div class="inputs">
+      <select id="pair">
+        <option value="BTCUSD">BTCUSD</option>
+        <option value="ETHUSD">ETHUSD</option>
+        <option value="XAUUSD">XAUUSD</option>
+        <option value="EURUSD">EURUSD</option>
+        <option value="GBPUSD">GBPUSD</option>
+        <option value="SPX500">SPX500</option>
+      </select>
+      <select id="timeframe">
+        <option value="1m">1m</option>
+        <option value="5m">5m</option>
+        <option value="15m">15m</option>
+        <option value="1h">1h</option>
+        <option value="4h">4h</option>
+        <option value="1d">1d</option>
+      </select>
+      <input id="balance" type="number" placeholder="Starting Balance" />
+      <input id="leverage" type="number" placeholder="Leverage" />
+      <input id="slippage" type="number" placeholder="Slippage (%)" />
+      <input id="fees" type="number" placeholder="Fees (%)" />
+    </div>
+
+    <!-- Advanced config -->
+    <details class="config-section">
+      <summary>Advanced Settings</summary>
+      <div class="inputs">
+        <input id="stop-loss" type="number" placeholder="Stop-Loss (%)" value="0" />
+        <input id="take-profit" type="number" placeholder="Take-Profit (%)" value="0" />
+        <input id="maker-fee" type="number" placeholder="Maker Fee (%)" value="" />
+        <input id="taker-fee" type="number" placeholder="Taker Fee (%)" value="" />
+        <input id="spread" type="number" placeholder="Spread (%)" value="0" />
+        <select id="sizing-mode">
+          <option value="fixed_pct">Full Balance × Leverage</option>
+          <option value="fixed_qty">Fixed Quantity</option>
+          <option value="risk_per_trade">Risk Per Trade</option>
+        </select>
+        <input id="fixed-qty" type="number" placeholder="Fixed Qty" value="0" />
+        <input id="risk-per-trade" type="number" placeholder="Risk/Trade (%)" value="2" />
+        <label class="checkbox-wrap">
+          <input id="multi-position" type="checkbox" />
+          Multi-Position Mode
+        </label>
+      </div>
+    </details>
+
+    <!-- Risk guardrails -->
+    <details class="config-section">
+      <summary>Risk Guardrails</summary>
+      <div class="inputs">
+        <input id="max-position-pct" type="number" placeholder="Max Position (%)" value="100" />
+        <input id="max-drawdown-stop" type="number" placeholder="Drawdown Stop (%)" value="0" />
+        <input id="daily-loss-limit" type="number" placeholder="Daily Loss Limit ($)" value="0" />
+        <input id="seed" type="number" placeholder="Random Seed (optional)" value="" />
+      </div>
+    </details>
+
+    <div class="inputs">
+      <label class="checkbox-wrap">
+        <input id="strict-strategy" type="checkbox" />
+        Strict Strategy Mode (reject indicators)
+      </label>
+      <span id="script-status" class="script-status">No run yet</span>
+    </div>
+    <div class="row">
+      <button id="validate" class="secondary">Validate / Convert</button>
+      <button id="run">Run Backtest</button>
+      <button id="run5" class="secondary">Run 5 Simulations</button>
+      <button id="optimize" class="secondary">Optimize Params</button>
+      <button id="stress" class="secondary">Run Stress Tests</button>
+      <button id="walk-forward" class="secondary">Walk-Forward</button>
+      <button id="monte-carlo" class="secondary">Monte Carlo</button>
+      <button id="export-results" class="secondary">Export Results</button>
+      <div id="loading" class="hidden">
+        <span class="spinner"></span>
+        <span id="loading-text">Running...</span>
+      </div>
+    </div>
+    <!-- Progress bar -->
+    <div id="progress-bar-container" class="hidden">
+      <div id="progress-bar" class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+      <span id="progress-label" class="progress-label"></span>
+    </div>
+    <div id="error" class="hidden"></div>
+    <div id="unsupported-panel" class="hidden">
+      <h4>⚠ Unsupported Constructs</h4>
+      <table id="unsupported-table">
+        <thead><tr><th>Line</th><th>Code</th><th>Suggestion</th></tr></thead>
+        <tbody id="unsupported-body"></tbody>
+      </table>
+    </div>
+    <div id="conversion-container" class="hidden">
+      <div class="side-by-side">
+        <div class="side-panel">
+          <h4>Original Script</h4>
+          <pre id="original-preview" class="conversion-preview"></pre>
+        </div>
+        <div class="side-panel">
+          <h4>Converted Strategy</h4>
+          <pre id="conversion-preview" class="conversion-preview"></pre>
+        </div>
+      </div>
+    </div>
+    <div id="output" class="hidden">
+      <!-- Tab bar -->
+      <div class="output-tabs">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="chart">Chart</button>
+        <button class="tab-btn" data-tab="trades">Trades</button>
+        <button class="tab-btn" data-tab="history">History</button>
+      </div>
+
+      <!-- Overview tab -->
+      <div class="tab-pane active" data-tab="overview">
+        <div id="realism-panel"></div>
+        <div id="metrics"></div>
+        <div id="automation-output"></div>
+      </div>
+
+      <!-- Chart tab -->
+      <div class="tab-pane" data-tab="chart">
+        <div class="chart-toolbar">
+          <select id="graph-type">
+            <option value="equity-line">Equity Curve (Line)</option>
+            <option value="equity-area">Equity Curve (Area)</option>
+            <option value="drawdown">Drawdown Curve</option>
+            <option value="underwater">Underwater Chart</option>
+            <option value="returns-hist">Returns Histogram</option>
+            <option value="pnl-bars">Trade PnL Bars</option>
+            <option value="rolling-vol">Rolling Volatility</option>
+            <option value="cum-returns">Cumulative Returns</option>
+            <option value="streaks">Win/Loss Streaks</option>
+            <option value="trade-duration">Trade Durations</option>
+            <option value="monthly-heatmap">Monthly Returns Heatmap</option>
+            <option value="candlestick">Candlestick + Trades</option>
+            <option value="exposure">Exposure Over Time</option>
+            <option value="long-short-stack">Long vs Short P&L</option>
+            <option value="param-surface">Parameter Surface</option>
+            <option value="opt-heatmap">Optimization Heatmap</option>
+            <option value="mc-fan">Monte Carlo Fan</option>
+            <option value="radar">Scenario Radar</option>
+          </select>
+          <button id="export-chart" class="secondary">Save PNG</button>
+        </div>
+        <canvas id="equity-curve"></canvas>
+      </div>
+
+      <!-- Trades tab -->
+      <div class="tab-pane" data-tab="trades">
+        <div class="trades-header">
+          <span id="trade-count-label" class="trade-count-label"></span>
+          <button id="copy-trades" class="secondary" title="Copy as CSV">📋 Copy CSV</button>
+        </div>
+        <div class="trade-table-wrap">
+          <table id="trade-table">
+            <thead>
+              <tr>
+                <th>Entry Time</th>
+                <th>Exit Time</th>
+                <th>Dir</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Qty</th>
+                <th>Net PnL</th>
+              </tr>
+            </thead>
+            <tbody id="trade-body"></tbody>
+          </table>
+        </div>
+        <div id="event-log-panel" class="hidden">
+          <h3>Trade Event Log</h3>
+          <table id="event-log-table">
+            <thead><tr><th>Bar</th><th>Time</th><th>Type</th><th>Details</th></tr></thead>
+            <tbody id="event-log-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- History tab -->
+      <div class="tab-pane" data-tab="history">
+        <div class="run-history-actions">
+          <button id="clear-history" class="secondary">Clear History</button>
+          <button id="compare-runs" class="secondary">Compare Selected</button>
+          <span class="history-badge"><span id="history-count">0</span> runs</span>
+        </div>
+        <table id="history-table">
+          <thead><tr><th></th><th>#</th><th>Time</th><th>Trades</th><th>Profit</th><th>Sharpe</th><th>Max DD</th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+        <div id="comparison-panel" class="hidden">
+          <h3>Run Comparison</h3>
+          <div id="comparison-content" class="comparison-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toast-container"></div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{
+  "name": "pine-script-backtester",
+  "version": "2.0.0",
+  "description": "Offline Pine Script to Python Backtester Desktop App",
+  "main": "gui_electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . PineScriptBacktester --platform=win32 --arch=x64 --out=dist --overwrite",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.pinback.backtester",
+    "productName": "PINBACK",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "gui_electron/**/*",
+      "*.py",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".",
+        "to": ".",
+        "filter": ["*.py", "requirements.txt"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.2.3",
+    "electron-builder": "^25.1.8",
+    "electron-packager": "^17.1.1"
+  },
+  "dependencies": {}
+}

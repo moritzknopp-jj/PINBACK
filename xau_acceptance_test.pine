@@ -1,0 +1,33 @@
+﻿//@version=6
+strategy("Slow x Fast Confluence Strategy", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.05, slippage=1)
+f_length = input.int(50, "HMA Smoothing Length")
+f_trendLength = input.int(3, "Trend Detection Sensitivity")
+float hma = ta.hma(close, f_length)
+var bool f_trend = bool(na)
+var int f_trendCount = 0
+bool f_prevTrend = f_trend[1]
+if barstate.isconfirmed
+    if ta.rising(hma, f_trendLength)
+        f_trend := true
+    if ta.falling(hma, f_trendLength)
+        f_trend := false
+if f_trend or not f_trend
+    f_trendCount += 1
+bool f_flippedBull = barstate.isconfirmed and f_trend == true and f_prevTrend == false
+bool f_flippedBear = barstate.isconfirmed and f_trend == false and f_prevTrend == true
+bool cond_long =
+     f_flippedBull and
+     f_trendCount > 2
+bool cond_short =
+     f_flippedBear and
+     f_trendCount > 2
+bool exit_long  = f_flippedBear
+bool exit_short = f_flippedBull
+if cond_long
+    strategy.entry("Long", strategy.long)
+if cond_short
+    strategy.entry("Short", strategy.short)
+if exit_long
+    strategy.close("Long", comment = "Slow Exit")
+if exit_short
+    strategy.close("Short", comment = "Slow Exit")

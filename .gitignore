@@ -1,0 +1,13 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.env
+*.log
+gen_icon.py
+icon_512.png
+exports/
+reports/
+package-lock.json
